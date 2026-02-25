@@ -1,0 +1,102 @@
+{% extends "layout.html" %}
+{% block content %}
+
+<div class="glass-card hero mb-4">
+  <div class="row g-4 align-items-center">
+    <div class="col-lg-8">
+      <h1 class="mb-2">Automated Forensics Assistant</h1>
+      <p class="mb-0">
+        Upload logs, PCAPs, and memory dumps to build a court-ready timeline and chain of custody.
+      </p>
+    </div>
+    <div class="col-lg-4 text-lg-end">
+      <span class="status-pill"><i class="bi bi-activity me-2"></i>System Online</span>
+    </div>
+  </div>
+
+  <div class="row g-3 mt-4">
+    <div class="col-md-4">
+      <div class="feature">
+        <div class="icon"><i class="bi bi-shield-lock"></i></div>
+        <h6 class="mt-2 mb-1 fw-bold">Chain of Custody</h6>
+        <p class="mb-0">SHA-256 hashing + audit trail.</p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="feature">
+        <div class="icon"><i class="bi bi-clock-history"></i></div>
+        <h6 class="mt-2 mb-1 fw-bold">Timeline</h6>
+        <p class="mb-0">Evidence → events → timeline.</p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="feature">
+        <div class="icon"><i class="bi bi-filetype-pdf"></i></div>
+        <h6 class="mt-2 mb-1 fw-bold">PDF Reports</h6>
+        <p class="mb-0">Court-ready report export.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="glass-card p-4">
+      <h5 class="fw-bold mb-3"><i class="bi bi-folder-plus me-2"></i>Create Case</h5>
+      <form method="POST" action="/case/create">
+        <label class="form-label">Case Name</label>
+        <input class="form-control mb-3" name="case_name" placeholder="e.g., Incident-19Feb" required>
+        <button class="btn btn-primary w-100">Create Case</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="glass-card p-4">
+      <h5 class="fw-bold mb-3"><i class="bi bi-box-arrow-in-right me-2"></i>Open Case</h5>
+      <form method="GET" action="/case">
+        <label class="form-label">Case ID</label>
+        <div class="input-group">
+          <input class="form-control" name="id" placeholder="Enter Case ID" required>
+          <button class="btn btn-primary">Open</button>
+        </div>
+      </form>
+      <div class="form-text mt-2">After creating a case, open it using the Case ID.</div>
+    </div>
+  </div>
+</div>
+
+{% if recent_downloads %}
+<div class="row g-4 mt-2">
+  <div class="col-12">
+    <div class="glass-card p-4">
+      <h5 class="fw-bold mb-3"><i class="bi bi-clock-history me-2"></i>Your Recent Downloads</h5>
+      <div class="table-responsive">
+        <table class="table table-dark table-hover">
+          <thead>
+            <tr>
+              <th>Case ID</th>
+              <th>Filename</th>
+              <th>Downloaded At</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for download in recent_downloads %}
+            <tr>
+              <td>{{ download.case_id }}</td>
+              <td>{{ download.filename }}</td>
+              <td>{{ download.downloaded_at[:19] }}</td>
+              <td><a href="/case/{{ download.case_id }}/report.pdf" class="btn btn-sm btn-outline-primary">Re-download</a></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}
+

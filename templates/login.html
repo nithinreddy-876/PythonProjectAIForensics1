@@ -1,0 +1,27 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-5">
+    <div class="glass-card p-4">
+      <h4 class="fw-bold mb-2"><i class="bi bi-person-lock me-2"></i>Sign In</h4>
+      <p class="mb-3" style="color: rgba(255,255,255,.68);">
+        Login to access cases, upload evidence, and export PDF reports.
+      </p>
+
+      {% if error %}
+        <div class="alert alert-danger">{{ error }}</div>
+      {% endif %}
+
+      <form method="POST" action="/login">
+        <label class="form-label">Username</label>
+        <input class="form-control mb-3" name="username" required>
+
+        <label class="form-label">Password</label>
+        <input class="form-control mb-3" name="password" type="password" required>
+
+        <button class="btn btn-primary w-100">Sign In</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

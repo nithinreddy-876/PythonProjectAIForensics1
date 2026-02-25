@@ -1,0 +1,228 @@
+{% extends "layout.html" %}
+{% block content %}
+
+<div class="page-header shadow-soft mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <div class="muted small">Case</div>
+      <h3 class="mb-1">#{{ case.id }} — {{ case.name }}</h3>
+      <div class="muted small">Created: {{ case.created_at }}</div>
+    </div>
+
+    <div class="d-flex gap-2">
+      <a class="btn btn-outline-dark" href="/">Back</a>
+      <a href="/case/{{ case.id }}/analyze" class="btn btn-success">
+        <i class="bi bi-shield-check me-1"></i>Run Analysis
+      </a>
+      <a href="/case/{{ case.id }}/report.pdf" class="btn btn-primary">
+        <i class="bi bi-file-earmark-pdf me-1"></i>Export PDF
+      </a>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="card shadow-soft">
+      <div class="card-body p-4">
+        <h5 class="card-title mb-3">Upload Evidence</h5>
+
+        <form method="POST" action="/case/{{ case.id }}/upload" enctype="multipart/form-data">
+          <div class="row g-2">
+            <div class="col-12">
+              <label class="form-label">Evidence Type</label>
+              <select class="form-select" name="filetype" required>
+                <option value="log">Logs</option>
+                <option value="pcap">PCAP</option>
+                <option value="memdump">Memory Dump</option>
+                <option value="disk">Disk Image</option>
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label">File</label>
+              <input class="form-control" type="file" name="file" required>
+            </div>
+            <div class="col-12">
+              <button class="btn btn-primary w-100 mt-2">Upload Evidence</button>
+              <div class="muted small mt-2">SHA-256 will be calculated automatically for chain-of-custody.</div>
+            </div>
+          </div>
+        </form>
+
+        <hr class="my-4">
+
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="mb-0">Evidence List</h6>
+          <span class="badge badge-soft">{{ evidence|length }} items</span>
+        </div>
+
+        {% if evidence|length == 0 %}
+          <div class="muted small">No evidence uploaded yet.</div>
+        {% else %}
+          <div class="list-group">
+            {% for e in evidence %}
+            <div class="list-group-item shadow-sm">
+              <div class="d-flex justify-content-between">
+                <div class="fw-semibold">{{ e.filename }}</div>
+                <span class="badge text-bg-light border">{{ e.filetype }}</span>
+              </div>
+              <div class="small muted mt-1">
+                size={{ e.size_bytes }} bytes • sha256={{ e.sha256[:18] }}...
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card shadow-soft mt-4">
+      <div class="card-body p-4">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h5 class="card-title mb-0">Chain of Custody</h5>
+          <span class="badge badge-soft">{{ custody|length }} records</span>
+        </div>
+
+        <div class="muted small mb-3">Court-ready audit trail of actions performed on evidence.</div>
+
+        <div style="max-height: 280px; overflow:auto;">
+          <ul class="list-group">
+            {% for c in custody %}
+            <li class="list-group-item shadow-sm">
+              <div class="fw-semibold">{{ c.action }}</div>
+              <div class="small muted">{{ c.timestamp }} • {{ c.actor }}</div>
+              {% if c.details %}
+              <div class="small">{{ c.details }}</div>
+              {% endif %}
+            </li>
+            {% else %}
+            <div class="muted small">No custody entries yet.</div>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="col-lg-7">
+    {% if analysis_results %}
+    <div class="card shadow-soft">
+      <div class="card-body p-4">
+        <h5 class="card-title mb-3">Document Authentication Analysis</h5>
+        
+        {% for result in analysis_results %}
+          {% if result.error %}
+            <div class="alert alert-danger">Error: {{ result.error }}</div>
+          {% else %}
+            {% set score = result.analysis.authenticity_score %}
+            <div class="border rounded p-3 mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="mb-0">{{ result.analysis.filename }}</h6>
+                <span class="badge {% if result.analysis.risk_level == 'high' %}bg-danger{% elif result.analysis.risk_level == 'medium' %}bg-warning text-dark{% else %}bg-success{% endif %}">
+                  {{ result.analysis.authentication_status }}
+                </span>
+              </div>
+              
+              <!-- Authentication Score Bar -->
+              <div class="mb-3">
+                <div class="d-flex justify-content-between mb-1">
+                  <span class="small fw-bold">Authentication Score</span>
+                  <span class="small fw-bold">{{ score }}%</span>
+                </div>
+                <div class="progress" style="height: 24px; border-radius: 12px; background-color: #e9ecef;">
+                  {% if score >= 80 %}
+                    <div class="progress-bar bg-success" role="progressbar" style="width: {{ score }}%; border-radius: 12px;">
+                    </div>
+                  {% elif score >= 50 %}
+                    <div class="progress-bar bg-warning" role="progressbar" style="width: {{ score }}%; border-radius: 12px; color: #000;">
+                    </div>
+                  {% else %}
+                    <div class="progress-bar bg-danger" role="progressbar" style="width: {{ score }}%; border-radius: 12px;">
+                    </div>
+                  {% endif %}
+                </div>
+              </div>
+              
+              <div class="row g-2 mb-2">
+                <div class="col-6">
+                  <strong>Signature:</strong>
+                  {% if result.analysis.signature.verified %}
+                    <span class="text-success"> Verified</span>
+                  {% else %}
+                    <span class="text-danger"> Mismatch</span>
+                  {% endif %}
+                </div>
+                <div class="col-6">
+                  <strong>Risk:</strong>
+                  <span class="{% if result.analysis.risk_level == 'high' %}text-danger{% elif result.analysis.risk_level == 'medium' %}text-warning{% else %}text-success{% endif %}">
+                    {{ result.analysis.risk_level|upper }}
+                  </span>
+                </div>
+              </div>
+              
+              {% if result.analysis.exif.found %}
+              <div class="mb-2">
+                {% if result.analysis.exif.software %}
+                  <span class="badge bg-warning text-dark me-1">Edited: {{ result.analysis.exif.software }}</span>
+                {% endif %}
+                {% if result.analysis.exif.gps_latitude %}
+                  <span class="badge bg-danger me-1">GPS Found</span>
+                {% endif %}
+              </div>
+              {% endif %}
+              
+              {% if result.analysis.manipulation %}
+              <div class="mb-2">
+                <strong>Manipulation:</strong>
+                {% if result.analysis.manipulation.manipulated %}
+                  <span class="text-danger fw-bold">DETECTED</span>
+                {% else %}
+                  <span class="text-success">None detected</span>
+                {% endif %}
+              </div>
+              {% endif %}
+              
+              {% if result.analysis.negative_flags %}
+              <div class="small text-muted">
+                <strong>Issues:</strong>
+                {% for flag in result.analysis.negative_flags %}
+                  <div>- {{ flag }}</div>
+                {% endfor %}
+              </div>
+              {% endif %}
+            </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+    {% else %}
+    <div class="card shadow-soft">
+      <div class="card-body p-4">
+        <h5 class="card-title mb-2">Attack Timeline</h5>
+        <div class="muted small mb-3">Click "Run Analysis" to analyze document authenticity.</div>
+
+        <div class="kpi">
+          <div class="muted small">Status</div>
+          <div class="fw-bold">Ready for Analysis Module</div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="card shadow-soft mt-4">
+      <div class="card-body p-4">
+        <h5 class="card-title mb-2">MITRE ATT&CK Chain</h5>
+        <div class="muted small">Next step: map events to tactics/techniques and visualize chain.</div>
+        <div class="kpi">
+          <div class="muted small">Status</div>
+          <div class="fw-bold">Pending MITRE Mapping</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}
+
